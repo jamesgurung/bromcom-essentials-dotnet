@@ -483,6 +483,34 @@ public sealed class Detention
   public string? Source { get; init; }
 }
 
+/// <summary>An exclusion recorded for a student.</summary>
+[DebuggerDisplay("{StudentId}: {StartDate} {Type,nq}")]
+public sealed class Exclusion
+{
+  /// <summary>Gets the Bromcom exclusion identifier.</summary>
+  public int Id { get; init; }
+  /// <summary>Gets the Bromcom student identifier.</summary>
+  public int StudentId { get; init; }
+  /// <summary>Gets the exclusion type.</summary>
+  public string? Type { get; init; }
+  /// <summary>Gets the date of the incident.</summary>
+  public DateOnly? IncidentDate { get; init; }
+  /// <summary>Gets the exclusion start date.</summary>
+  public DateOnly? StartDate { get; init; }
+  /// <summary>Gets the exclusion end date.</summary>
+  public DateOnly? EndDate { get; init; }
+  /// <summary>Gets the number of excluded days, including partial days.</summary>
+  public decimal? Days { get; init; }
+  /// <summary>Gets the reason for the exclusion.</summary>
+  public string? Reason { get; init; }
+  /// <summary>Gets the person who made the exclusion decision.</summary>
+  public string? DecisionMaker { get; init; }
+  /// <summary>Gets the exclusion notes.</summary>
+  public string? Notes { get; init; }
+  /// <summary>Gets whether the exclusion has been cancelled.</summary>
+  public bool IsCancelled { get; init; }
+}
+
 /// <summary>A room cover arrangement in a date range.</summary>
 [DebuggerDisplay("{Date} {PeriodId,nq}: {ClassName,nq} {CoveredRoom,nq} -> {CoveringRoom,nq}")]
 public sealed class RoomCover
@@ -687,4 +715,64 @@ public sealed class AssessmentResultRequest
   public required string Result { get; set; }
   /// <summary>The Bromcom identifier of the person modifying the result.</summary>
   public required int ModifiedBy { get; set; }
+}
+
+/// <summary>An exam season.</summary>
+[DebuggerDisplay("{Description,nq}")]
+public sealed class ExamSeason
+{
+  /// <summary>Gets the Bromcom exam season identifier.</summary>
+  public int Id { get; init; }
+  /// <summary>Gets the season description.</summary>
+  public string? Description { get; init; }
+  /// <summary>Gets the season start date.</summary>
+  public DateOnly StartDate { get; init; }
+  /// <summary>Gets the season end date.</summary>
+  public DateOnly EndDate { get; init; }
+}
+
+/// <summary>An exam option with its season and qualification details.</summary>
+[DebuggerDisplay("{Code,nq} {Title,nq}")]
+public sealed class ExamUnit
+{
+  /// <summary>Gets the Bromcom exam option identifier.</summary>
+  public int Id { get; init; }
+  /// <summary>Gets the Bromcom qualification identifier.</summary>
+  public int? QualificationId { get; init; }
+  /// <summary>Gets the Bromcom exam season identifier.</summary>
+  public int SeasonId { get; init; }
+  /// <summary>Gets the qualification code.</summary>
+  public string? QualificationCode { get; init; }
+  /// <summary>Gets the exam board's title for the qualification.</summary>
+  public string? QualificationTitle { get; init; }
+  /// <summary>Gets the exam board's short name.</summary>
+  public string? ExamBoard { get; init; }
+  /// <summary>Gets the exam level name.</summary>
+  public string? Level { get; init; }
+  /// <summary>Gets the item type description.</summary>
+  public string? Description { get; init; }
+  /// <summary>Gets the exam option code.</summary>
+  public string? Code { get; init; }
+  /// <summary>Gets the exam board's title for the option.</summary>
+  public string? Title { get; init; }
+  /// <summary>Gets the QCA number.</summary>
+  public string? QcaNumber { get; init; }
+  /// <summary>Gets whether the option has been submitted.</summary>
+  public bool IsSubmitted { get; init; }
+  /// <summary>Gets the exam option fee.</summary>
+  public decimal? Fee { get; init; }
+  /// <summary>Gets candidate entries, or null when omitted. Empty when none are available.</summary>
+  public List<ExamEntry>? Entries { get; init; }
+}
+
+/// <summary>A student's entry for an exam option.</summary>
+[DebuggerDisplay("{StudentId}: {Status,nq}")]
+public sealed class ExamEntry
+{
+  /// <summary>Gets the Bromcom candidate entry identifier.</summary>
+  public int Id { get; init; }
+  /// <summary>Gets the Bromcom student identifier.</summary>
+  public int StudentId { get; init; }
+  /// <summary>Gets the submission flag for the entry.</summary>
+  public string? Status { get; init; }
 }

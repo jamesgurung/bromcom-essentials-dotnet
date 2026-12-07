@@ -145,6 +145,42 @@ public partial class BromcomClient
     }).OrderBy(x => x.Start).ThenBy(x => x.StudentId).ThenBy(x => x.Id).ToList();
   }
 
+  /// <summary>Gets exclusions with optional student and inclusive start date filters.</summary>
+  /// <param name="schoolId">The Bromcom school identifier.</param>
+  /// <param name="studentId">Optional student identifier to filter by.</param>
+  /// <param name="startDate">Optional earliest exclusion start date to include.</param>
+  /// <param name="cancellationToken">A token that can cancel the request.</param>
+  /// <returns>A list of exclusions ordered by start date, student identifier, and exclusion identifier.</returns>
+  /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive.</exception>
+  /// <exception cref="ObjectDisposedException">Thrown when the client has been disposed.</exception>
+  /// <exception cref="HttpRequestException">Thrown when the Bromcom API returns an unsuccessful status code.</exception>
+  /// <exception cref="InvalidOperationException">Thrown when the Bromcom API response is invalid or unsuccessful.</exception>
+  public async Task<IReadOnlyList<Exclusion>> GetExclusionsAsync(int schoolId, int? studentId = null, DateOnly? startDate = null,
+    CancellationToken cancellationToken = default)
+  {
+    ValidateRequest(schoolId);
+
+    var filters = new List<string>();
+    if (studentId is int id) filters.Add(FormattableString.Invariant($"studentID={id}"));
+    if (startDate is DateOnly start) filters.Add(FormattableString.Invariant($"exclusionStartDate>='{start:yyyy-MM-dd}T00:00:00'"));
+    var exclusions = await GetAsync<ExclusionContract>("/v2/StudentExclusions", schoolId, string.Join(" and ", filters), null, cancellationToken).ConfigureAwait(false);
+
+    return exclusions.Where(row => row.StudentExclusionId is not null && row.StudentId is not null).Select(row => new Exclusion
+    {
+      Id = row.StudentExclusionId.GetValueOrDefault(),
+      StudentId = row.StudentId.GetValueOrDefault(),
+      Type = CleanString(row.ExclusionType),
+      IncidentDate = ParseDateOnly(row.DateOfIncident),
+      StartDate = ParseDateOnly(row.ExclusionStartDate),
+      EndDate = ParseDateOnly(row.ExclusionEndDate),
+      Days = row.TotalNumberOfExcludedDays,
+      Reason = CleanString(row.ExclusionReason) ?? CleanString(row.MainExclusionReason),
+      DecisionMaker = CleanString(row.ExclusionDecisionMadeBy),
+      Notes = CleanString(row.Notes),
+      IsCancelled = row.Cancelled ?? false
+    }).OrderBy(x => x.StartDate).ThenBy(x => x.StudentId).ThenBy(x => x.Id).ToList();
+  }
+
   /// <summary>Gets room cover arrangements for a date range.</summary>
   /// <param name="schoolId">The Bromcom school identifier.</param>
   /// <param name="startDate">The first date in the range.</param>

@@ -22,6 +22,7 @@ namespace BromcomEssentials;
 [JsonSerializable(typeof(ApiResponse<StaffContract>))]
 [JsonSerializable(typeof(ApiResponse<StaffAbsenceContract>))]
 [JsonSerializable(typeof(ApiResponse<DetentionContract>))]
+[JsonSerializable(typeof(ApiResponse<ExclusionContract>))]
 [JsonSerializable(typeof(ApiResponse<StaffLineManagerContract>))]
 [JsonSerializable(typeof(ApiResponse<RoomCoverContract>))]
 [JsonSerializable(typeof(ApiResponse<StaffCoverContract>))]
@@ -45,6 +46,13 @@ namespace BromcomEssentials;
 [JsonSerializable(typeof(AttendancePostContract))]
 [JsonSerializable(typeof(ApiResponse<ClubDetailsContract>))]
 [JsonSerializable(typeof(ApiResponse<ClubStudentAttendanceContract>))]
+[JsonSerializable(typeof(ApiResponse<ExamSeasonContract>))]
+[JsonSerializable(typeof(ApiResponse<ExamSeriesContract>))]
+[JsonSerializable(typeof(ApiResponse<ExamBoardContract>))]
+[JsonSerializable(typeof(ApiResponse<ExamQualificationContract>))]
+[JsonSerializable(typeof(ApiResponse<ExamOptionContract>))]
+[JsonSerializable(typeof(ApiResponse<ExamEntryContract>))]
+[JsonSerializable(typeof(ApiResponse<ExamCandidateContract>))]
 internal sealed partial class BromcomJsonContext : JsonSerializerContext
 {
 }

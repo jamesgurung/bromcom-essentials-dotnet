@@ -114,6 +114,11 @@ public sealed class SchoolBromcomClient : IDisposable
     IList<int>? studentIds = null, CancellationToken cancellationToken = default) =>
     _client.GetDetentionsAsync(_schoolId, startDate, endDate, studentIds, cancellationToken);
 
+  /// <summary>Gets exclusions with optional student and inclusive start date filters.</summary>
+  public Task<IReadOnlyList<Exclusion>> GetExclusionsAsync(int? studentId = null, DateOnly? startDate = null,
+    CancellationToken cancellationToken = default) =>
+    _client.GetExclusionsAsync(_schoolId, studentId, startDate, cancellationToken);
+
   /// <summary>Gets room covers for a date range.</summary>
   public Task<IReadOnlyList<RoomCover>> GetRoomCoversAsync(DateOnly startDate, DateOnly? endDate = null,
     CancellationToken cancellationToken = default) =>
@@ -164,6 +169,15 @@ public sealed class SchoolBromcomClient : IDisposable
   /// <summary>Creates or updates an assessment result with the current UTC result and modification dates.</summary>
   public Task SetResultAsync(AssessmentResultRequest result, CancellationToken cancellationToken = default) =>
     _client.SetResultAsync(_schoolId, result, cancellationToken);
+
+  /// <summary>Gets exam seasons with an optional inclusive start date.</summary>
+  public Task<IReadOnlyList<ExamSeason>> GetExamSeasonsAsync(DateOnly? startDate = null, CancellationToken cancellationToken = default) =>
+    _client.GetExamSeasonsAsync(_schoolId, startDate, cancellationToken);
+
+  /// <summary>Gets exam units for the selected seasons, optionally including candidate entries.</summary>
+  public Task<IReadOnlyList<ExamUnit>> GetExamUnitsAsync(IList<int>? seasonIds = null, bool? includeEntries = false,
+    CancellationToken cancellationToken = default) =>
+    _client.GetExamUnitsAsync(_schoolId, seasonIds, includeEntries, cancellationToken);
 
   /// <summary>Releases the owned client.</summary>
   public void Dispose()

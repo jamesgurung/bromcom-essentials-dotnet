@@ -206,6 +206,22 @@ internal sealed class DetentionContract
   public string? DetentionSource { get; set; }
 }
 
+internal sealed class ExclusionContract
+{
+  public int? StudentExclusionId { get; set; }
+  public int? StudentId { get; set; }
+  public string? ExclusionType { get; set; }
+  public string? DateOfIncident { get; set; }
+  public string? ExclusionStartDate { get; set; }
+  public string? ExclusionEndDate { get; set; }
+  public decimal? TotalNumberOfExcludedDays { get; set; }
+  public string? ExclusionReason { get; set; }
+  public string? MainExclusionReason { get; set; }
+  public string? ExclusionDecisionMadeBy { get; set; }
+  public string? Notes { get; set; }
+  public bool? Cancelled { get; set; }
+}
+
 internal sealed class StaffLineManagerContract
 {
   public int EmployeeId { get; set; }
@@ -482,4 +498,63 @@ internal sealed class ClubStudentAttendanceContract
   public string? StudentClubMembershipEndDate { get; set; }
   public string? Mark { get; set; }
   public string? AttendanceDate { get; set; }
+}
+
+internal sealed class ExamSeasonContract
+{
+  public int? SeasonId { get; set; }
+  public string? SeasonDescription { get; set; }
+  public string? StartDate { get; set; }
+  public string? EndDate { get; set; }
+}
+
+internal sealed class ExamSeriesContract
+{
+  public int? SeriesId { get; set; }
+  public int? SeasonId { get; set; }
+}
+
+internal sealed class ExamBoardContract
+{
+  public int? BoardId { get; set; }
+  public string? BoardShortName { get; set; }
+}
+
+internal sealed class ExamQualificationContract
+{
+  public int? ExamOptionId { get; set; }
+  public int? BoardId { get; set; }
+  public string? QualificationCode { get; set; }
+  public string? QualificationBoardTitle { get; set; }
+  public string? ExamLevelName { get; set; }
+}
+
+internal sealed class ExamOptionContract
+{
+  public int? ExamOptionId { get; set; }
+  public int? QualificationId { get; set; }
+  public int? SeriesId { get; set; }
+  public int? BoardId { get; set; }
+  public string? LevelName { get; set; }
+  public string? ItemTypeDescription { get; set; }
+  public string? ExamOptionCode { get; set; }
+  public string? ExamOptionBoardTitle { get; set; }
+  public string? QcaNumber { get; set; }
+  public bool Submitted { get; set; }
+  public decimal? ExamOptionFee { get; set; }
+}
+
+internal sealed class ExamEntryContract
+{
+  public int? CandidateEntryId { get; set; }
+  public int? CandidateId { get; set; }
+  public int? ExamOptionId { get; set; }
+  public string? SubmissionFlag { get; set; }
+}
+
+internal sealed class ExamCandidateContract
+{
+  public int? CandidateId { get; set; }
+  public int? PersonId { get; set; }
+  public int? SeasonId { get; set; }
 }
