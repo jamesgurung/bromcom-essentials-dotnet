@@ -64,6 +64,10 @@ public sealed class Student
   public bool IsPupilPremium { get; init; }
   /// <summary>Gets the student's enrolment status.</summary>
   public string? EnrolmentStatus { get; init; }
+  /// <summary>Gets the student's enrolment start date.</summary>
+  public DateOnly? EnrolmentStartDate { get; init; }
+  /// <summary>Gets the student's enrolment end date.</summary>
+  public DateOnly? EnrolmentEndDate { get; init; }
   /// <summary>Gets the student's year group.</summary>
   public int? YearGroup { get; init; }
   /// <summary>Gets the student's tutor group.</summary>

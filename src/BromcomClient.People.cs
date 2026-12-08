@@ -286,6 +286,8 @@ public partial class BromcomClient
       IsEal = ParseBooleanFlag(row.EalFlag),
       IsPupilPremium = row.PremiumPupilFlag == true,
       EnrolmentStatus = ParseEnrolmentStatus(row.EnrolmentStateName),
+      EnrolmentStartDate = row.EnrolmentStartDate is { } start ? DateOnly.FromDateTime(start.Date) : null,
+      EnrolmentEndDate = row.EnrolmentEndDate is { } end ? DateOnly.FromDateTime(end.Date) : null,
       Attendance = row.PresentPercentageWithEA,
       YearGroup = ParseNullableInt(row.YearGroup),
       TutorGroup = CleanTutorGroup(row.TutorGroupName),
