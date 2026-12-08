@@ -76,26 +76,23 @@ public partial class BromcomClient
     ValidateRequest(schoolId);
     ValidateDateRange(startDate, endDate);
 
-    var start = startDate.ToDateTime(TimeOnly.MinValue);
-    var end = (endDate ?? startDate).ToDateTime(new TimeOnly(23, 59, 59));
-    var entityFilter = FormattableString.Invariant($"startDate<='{end:yyyy-MM-ddTHH:mm:ss}' and (endDate>='{start:yyyy-MM-ddTHH:mm:ss}' or isnull(endDate,'')='')");
+    var entityFilter = BuildOverlapEntityFilter("startDate", "endDate", startDate, endDate ?? startDate);
     var absences = await GetAsync<StaffAbsenceContract>("/v2/StaffAbsences", schoolId, entityFilter, null, cancellationToken).ConfigureAwait(false);
 
     return absences.Select(row => new
     {
       Row = row,
-      HasStartTime = DateTime.TryParse(row.StartDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var startTime),
-      StartTime = startTime,
-      EndTime = DateTime.TryParse(row.EndDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var endTime) ? endTime : (DateTime?)null
-    }).Where(x => x.HasStartTime).Select(x => new StaffAbsence
+      Start = ParseDateTime(row.StartDate),
+      End = ParseDateTime(row.EndDate)
+    }).Where(x => x.Start is not null).Select(x => new StaffAbsence
     {
       Id = x.Row.StaffAbsenceId,
       EmployeeId = x.Row.EmployeeId,
       Type = CleanString(x.Row.StaffAbsenceCodeDescription),
       Notes = CleanString(x.Row.Notes),
       Duration = x.Row.Duration.GetValueOrDefault(),
-      Start = x.StartTime,
-      End = x.EndTime
+      Start = x.Start.GetValueOrDefault(),
+      End = x.End
     }).OrderBy(x => x.Start).ThenBy(x => x.EmployeeId).ThenBy(x => x.Id).ToList();
   }
 
@@ -103,7 +100,7 @@ public partial class BromcomClient
   /// <param name="schoolId">The Bromcom school identifier.</param>
   /// <param name="startDate">The first date in the range.</param>
   /// <param name="endDate">The last date in the range. When omitted, only <paramref name="startDate"/> is used.</param>
-  /// <param name="studentIds">Optional student identifiers to filter by.</param>
+  /// <param name="studentIds">Null includes all students and an empty list includes none.</param>
   /// <param name="cancellationToken">A token that can cancel the request.</param>
   /// <returns>A list of detentions ordered by start date, student identifier, and detention identifier.</returns>
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive or <paramref name="endDate"/> precedes <paramref name="startDate"/>.</exception>
@@ -115,6 +112,7 @@ public partial class BromcomClient
   {
     ValidateRequest(schoolId);
     ValidateDateRange(startDate, endDate);
+    if (studentIds is { Count: 0 }) return [];
 
     var entityFilter = BuildDateRangeEntityFilter("detentionStartDate", startDate, endDate ?? startDate);
     entityFilter = AppendStudentEntityFilter(entityFilter, studentIds);
@@ -248,7 +246,7 @@ public partial class BromcomClient
   /// <summary>Gets granted parental consent records, with optional consent type and student filters.</summary>
   /// <param name="schoolId">The Bromcom school identifier.</param>
   /// <param name="consentType">Optional parental consent type to filter by.</param>
-  /// <param name="studentIds">Optional student identifiers to filter by.</param>
+  /// <param name="studentIds">Null includes all students and an empty list includes none.</param>
   /// <param name="cancellationToken">A token that can cancel the request.</param>
   /// <returns>A list of granted parental consent records ordered by student identifier and consent type.</returns>
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive.</exception>
@@ -259,6 +257,7 @@ public partial class BromcomClient
     IList<int>? studentIds = null, CancellationToken cancellationToken = default)
   {
     ValidateRequest(schoolId);
+    if (studentIds is { Count: 0 }) return [];
 
     var filters = new List<string> { "latestConsentStatus='Granted'" };
     if (consentType is not null) filters.Add($"parentalConsentTypeName='{EscapeEntityFilterValue(consentType)}'");
@@ -284,9 +283,7 @@ public partial class BromcomClient
   {
     ValidateRequest(schoolId);
 
-    var today = DateTime.Today;
-    var entityFilter = FormattableString.Invariant($"startDate<='{today:yyyy-MM-ddTHH:mm:ss}' and (endDate>='{today:yyyy-MM-ddTHH:mm:ss}' or isnull(endDate,'')='')");
-    var types = await GetAsync<BehaviourTypeContract>("/v2/BehaviourEvents", schoolId, entityFilter, null, cancellationToken).ConfigureAwait(false);
+    var types = await GetAsync<BehaviourTypeContract>("/v2/BehaviourEvents", schoolId, null, null, cancellationToken).ConfigureAwait(false);
 
     return types.Select(row => new BehaviourType
     {
@@ -308,9 +305,7 @@ public partial class BromcomClient
   {
     ValidateRequest(schoolId);
 
-    var today = DateTime.Today;
-    var entityFilter = FormattableString.Invariant($"startDate<='{today:yyyy-MM-ddTHH:mm:ss}' and (endDate>='{today:yyyy-MM-ddTHH:mm:ss}' or isnull(endDate,'')='')");
-    var outcomes = await GetAsync<BehaviourOutcomeContract>("/v2/BehaviourOutcomes", schoolId, entityFilter, null, cancellationToken).ConfigureAwait(false);
+    var outcomes = await GetAsync<BehaviourOutcomeContract>("/v2/BehaviourOutcomes", schoolId, null, null, cancellationToken).ConfigureAwait(false);
 
     return outcomes.Select(row => new BehaviourOutcome
     {
@@ -324,8 +319,8 @@ public partial class BromcomClient
   /// <param name="schoolId">The Bromcom school identifier.</param>
   /// <param name="startDate">The first date in the range.</param>
   /// <param name="endDate">The last date in the range. When omitted, only <paramref name="startDate"/> is used.</param>
-  /// <param name="studentIds">Optional student identifiers to filter by.</param>
-  /// <param name="eventTypeIds">Optional behaviour event type identifiers to filter by.</param>
+  /// <param name="studentIds">Null includes all students and an empty list includes none.</param>
+  /// <param name="eventTypeIds">Null includes all event types and an empty list includes none.</param>
   /// <param name="isProcessed">Optional processing status to filter by.</param>
   /// <param name="includeClassifications">Whether to include classification descriptions for each event.</param>
   /// <param name="includeOutcomes">Whether to include outcome descriptions for each event.</param>
@@ -341,6 +336,7 @@ public partial class BromcomClient
   {
     ValidateRequest(schoolId);
     ValidateDateRange(startDate, endDate);
+    if (studentIds is { Count: 0 } || eventTypeIds is { Count: 0 }) return [];
 
     var entityFilter = BuildDateRangeEntityFilter("eventDate", startDate, endDate ?? startDate);
     entityFilter = AppendStudentEntityFilter(entityFilter, studentIds);
@@ -426,12 +422,12 @@ public partial class BromcomClient
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive.</exception>
   /// <exception cref="ObjectDisposedException">Thrown when the client has been disposed.</exception>
   /// <exception cref="HttpRequestException">Thrown when the Bromcom API returns an unsuccessful status code.</exception>
-  public async Task SetBehaviourEventAsync(int schoolId, BehaviourEvent ev, CancellationToken cancellationToken = default)
+  public async Task SetBehaviourEventAsync(int schoolId, BehaviourEventRequest ev, CancellationToken cancellationToken = default)
   {
     ValidateRequest(schoolId);
     ArgumentNullException.ThrowIfNull(ev);
 
-    var eventDate = ev.Date == default ? DateTime.UtcNow : ev.Date;
+    var eventDate = ev.Date ?? DateTime.UtcNow;
     if (eventDate.Kind == DateTimeKind.Local) eventDate = eventDate.ToUniversalTime();
     if (eventDate.Kind == DateTimeKind.Unspecified) eventDate = DateTime.SpecifyKind(eventDate, DateTimeKind.Utc);
 
@@ -439,7 +435,7 @@ public partial class BromcomClient
     {
       SchoolId = schoolId,
       StudentId = ev.StudentId,
-      EventRecordId = ev.Id,
+      EventRecordId = ev.Id ?? 0,
       EventId = ev.EventTypeId,
       OwnerId = ev.StaffId,
       ClassId = ev.ClassId ?? 0,
@@ -534,7 +530,7 @@ public partial class BromcomClient
   /// <param name="term">Optional term name to filter by.</param>
   /// <param name="yearGroup">Optional year group to filter by.</param>
   /// <param name="gradesOnly">Whether to return only grade results.</param>
-  /// <param name="studentIds">Optional student identifiers to filter by.</param>
+  /// <param name="studentIds">Null includes all students and an empty list includes none.</param>
   /// <param name="cancellationToken">A token that can cancel the request.</param>
   /// <returns>A list of assessment results ordered by student, year group, term, subject, and result.</returns>
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive or <paramref name="academicYearStart"/> is outside 1900–9998.</exception>
@@ -547,6 +543,7 @@ public partial class BromcomClient
     ValidateRequest(schoolId);
     if (academicYearStart is < 1900 or > 9998)
       throw new ArgumentOutOfRangeException(nameof(academicYearStart), "Academic year start must be between 1900 and 9998.");
+    if (studentIds is { Count: 0 }) return [];
 
     var entityFilter = BuildAssessmentResultsEntityFilter(academicYearStart, term, yearGroup, gradesOnly);
     entityFilter = AppendStudentEntityFilter(entityFilter, studentIds);

@@ -2,7 +2,7 @@ namespace BromcomEssentials;
 
 public partial class BromcomClient
 {
-  /// <summary>Gets clubs that are active today.</summary>
+  /// <summary>Gets clubs that are active today (UTC).</summary>
   /// <param name="schoolId">The Bromcom school identifier.</param>
   /// <param name="cancellationToken">A token that can cancel the request.</param>
   /// <returns>A list of active clubs ordered by name and identifier.</returns>
@@ -33,9 +33,7 @@ public partial class BromcomClient
     ValidateRequest(schoolId);
     ValidateDateRange(startDate, endDate);
 
-    var start = startDate.ToDateTime(TimeOnly.MinValue);
-    var end = endDate.ToDateTime(new TimeOnly(23, 59, 59));
-    var entityFilter = FormattableString.Invariant($"clubStartDate<='{end:yyyy-MM-ddTHH:mm:ss}' and (clubEndDate>='{start:yyyy-MM-ddTHH:mm:ss}' or isnull(clubEndDate,'')='')");
+    var entityFilter = BuildOverlapEntityFilter("clubStartDate", "clubEndDate", startDate, endDate);
     return await GetClubsCoreAsync(schoolId, entityFilter, cancellationToken).ConfigureAwait(false);
   }
 
@@ -74,7 +72,7 @@ public partial class BromcomClient
   /// <param name="schoolId">The Bromcom school identifier.</param>
   /// <param name="startDate">The first attendance date in the range.</param>
   /// <param name="endDate">The last attendance date in the range. When omitted, only <paramref name="startDate"/> is used.</param>
-  /// <param name="studentIds">Optional student identifiers to filter by.</param>
+  /// <param name="studentIds">Null includes all students and an empty list includes none.</param>
   /// <param name="cancellationToken">A token that can cancel the request.</param>
   /// <returns>A list of club attendance records ordered by club identifier, student identifier, and attendance date.</returns>
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive or <paramref name="endDate"/> precedes <paramref name="startDate"/>.</exception>
@@ -86,6 +84,7 @@ public partial class BromcomClient
   {
     ValidateRequest(schoolId);
     ValidateDateRange(startDate, endDate);
+    if (studentIds is { Count: 0 }) return [];
 
     var entityFilter = BuildDateRangeEntityFilter("attendanceDate", startDate, endDate ?? startDate);
     entityFilter = AppendStudentEntityFilter(entityFilter, studentIds);

@@ -65,6 +65,7 @@ public partial class BromcomClient
     var qualificationsByOptionId = qualifications.Where(row => row.ExamOptionId is int id && optionIds.Contains(id))
       .DistinctBy(row => row.ExamOptionId).ToDictionary(row => row.ExamOptionId!.Value);
 
+    var entriesByOptionId = includeEntries == true ? optionIds.ToDictionary(id => id, _ => new List<ExamEntry>()) : null;
     var units = new List<ExamUnit>();
     foreach (var option in selectedOptions)
     {
@@ -85,13 +86,12 @@ public partial class BromcomClient
         QcaNumber = CleanString(option.QcaNumber),
         IsSubmitted = option.Submitted,
         Fee = option.ExamOptionFee,
-        Entries = includeEntries == true ? [] : null
+        Entries = entriesByOptionId?[id]
       });
     }
 
-    if (includeEntries != true) return units;
+    if (entriesByOptionId is null) return units;
 
-    var unitsById = units.ToLookup(unit => unit.Id);
     var entries = await GetAsync<ExamEntryContract>("/v2/ExamEntries", schoolId, optionFilter, null, cancellationToken).ConfigureAwait(false);
     if (entries.Count == 0) return units;
 
@@ -101,10 +101,14 @@ public partial class BromcomClient
       .ToDictionary(row => row.CandidateId!.Value, row => row.PersonId!.Value);
     foreach (var entry in entries)
     {
-      if (entry.ExamOptionId is not int optionId || entry.CandidateEntryId is not int id ||
-        entry.CandidateId is not int candidateId || !studentIdsByCandidateId.TryGetValue(candidateId, out var studentId)) continue;
-      foreach (var unit in unitsById[optionId])
-        unit.Entries!.Add(new ExamEntry { Id = id, StudentId = studentId, Status = CleanString(entry.SubmissionFlag) });
+      if (entry.ExamOptionId is not int optionId || !entriesByOptionId.TryGetValue(optionId, out var unitEntries) ||
+        entry.CandidateEntryId is not int id ||
+        entry.CandidateId is not int candidateId || !studentIdsByCandidateId.TryGetValue(candidateId, out var studentId))
+      {
+        continue;
+      }
+
+      unitEntries.Add(new ExamEntry { Id = id, StudentId = studentId, Status = CleanString(entry.SubmissionFlag) });
     }
 
     return units;

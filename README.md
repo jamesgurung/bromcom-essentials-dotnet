@@ -23,7 +23,7 @@ builder.Services.AddHttpClient<SchoolBromcomClient, SchoolBromcomClient>(httpCli
 using var host = builder.Build();
 using var scope = host.Services.CreateScope();
 var client = scope.ServiceProvider.GetRequiredService<SchoolBromcomClient>();
-var today = DateOnly.FromDateTime(DateTime.Today);
+var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
 var students = await client.GetStudentsAsync();
 var staff = await client.GetStaffAsync();
@@ -239,7 +239,7 @@ var udfData = await client.GetUdfDataAsync();
 | `McasLiveUntil` | `DateTime?` |
 | `StaffName` | `string?` |
 | `Room` | `string?` |
-| `AssociatedGroups` | `List<string>` |
+| `AssociatedGroups` | `IReadOnlyList<string>` |
 | `IsWaitingListEnabled` | `bool` |
 | `IsTrip` | `bool` |
 
@@ -367,8 +367,23 @@ var udfData = await client.GetUdfDataAsync();
 | `ReviewedBy` | `string?` |
 | `Comment` | `string?` |
 | `InternalComment` | `string?` |
-| `Classifications` | `List<string>?` |
-| `Outcomes` | `List<string>?` |
+| `Classifications` | `IReadOnlyList<string>?` |
+| `Outcomes` | `IReadOnlyList<string>?` |
+
+### `BehaviourEventRequest`
+
+| Property | Type |
+| --- | --- |
+| `Id` | `int?` |
+| `StudentId` | `int` (required) |
+| `EventTypeId` | `int` (required) |
+| `StaffId` | `int` (required) |
+| `ClassId` | `int?` |
+| `LocationId` | `int?` |
+| `Date` | `DateTime?` |
+| `Points` | `int` |
+| `Comment` | `string?` |
+| `InternalComment` | `string?` |
 
 ### `Department`
 
@@ -453,7 +468,7 @@ var udfData = await client.GetUdfDataAsync();
 | `QcaNumber` | `string?` |
 | `IsSubmitted` | `bool` |
 | `Fee` | `decimal?` |
-| `Entries` | `List<ExamEntry>?` |
+| `Entries` | `IReadOnlyList<ExamEntry>?` |
 
 `Entries` is null by default. With `includeEntries: true`, each entry’s `StudentId` comes from the candidate’s `personID`. Entries without a matching candidate are skipped. A unit with no matching entries returns an empty list.
 

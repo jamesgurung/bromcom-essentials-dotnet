@@ -10,7 +10,7 @@ public partial class BromcomClient
   /// <exception cref="ObjectDisposedException">Thrown when the client has been disposed.</exception>
   /// <exception cref="HttpRequestException">Thrown when the Bromcom API returns an unsuccessful status code.</exception>
   /// <exception cref="InvalidOperationException">Thrown when the Bromcom API response is invalid or unsuccessful.</exception>
-  public async Task<List<PersonPhotoId>> GetPhotoIdsAsync(int schoolId, CancellationToken cancellationToken = default)
+  public async Task<IReadOnlyList<PersonPhotoId>> GetPhotoIdsAsync(int schoolId, CancellationToken cancellationToken = default)
   {
     ValidateRequest(schoolId);
 
@@ -36,7 +36,7 @@ public partial class BromcomClient
   /// <summary>Gets student documents, with optional creation date and student filters.</summary>
   /// <param name="schoolId">The Bromcom school identifier.</param>
   /// <param name="startDate">Optional inclusive creation start date, with no upper bound.</param>
-  /// <param name="studentIds">Optional student identifiers to filter by. Null or empty includes all students.</param>
+  /// <param name="studentIds">Optional student identifiers to filter by. Null includes all students and an empty list includes none.</param>
   /// <param name="cancellationToken">A token that can cancel the request.</param>
   /// <returns>A list of documents ordered by student identifier, creation date, and document identifier.</returns>
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive.</exception>
@@ -47,6 +47,7 @@ public partial class BromcomClient
     IList<int>? studentIds = null, CancellationToken cancellationToken = default)
   {
     ValidateRequest(schoolId);
+    if (studentIds is { Count: 0 }) return [];
 
     var filter = startDate is DateOnly start ? FormattableString.Invariant($"createdDate>='{start:yyyy-MM-dd}T00:00:00'") : string.Empty;
     var entityFilter = AppendStudentEntityFilter(filter, studentIds);
@@ -126,7 +127,7 @@ public partial class BromcomClient
 
   /// <summary>Gets medical conditions, excluding blank and NON condition names, with an optional person filter.</summary>
   /// <param name="schoolId">The Bromcom school identifier.</param>
-  /// <param name="personIds">Optional person identifiers to filter by. Null or empty includes all people.</param>
+  /// <param name="personIds">Optional person identifiers to filter by. Null includes all people and an empty list includes none.</param>
   /// <param name="cancellationToken">A token that can cancel the request.</param>
   /// <returns>A list of medical conditions ordered by person identifier, description, and type.</returns>
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive.</exception>
@@ -137,6 +138,7 @@ public partial class BromcomClient
     CancellationToken cancellationToken = default)
   {
     ValidateRequest(schoolId);
+    if (personIds is { Count: 0 }) return [];
 
     var entityFilter = AppendStudentEntityFilter(string.Empty, personIds, "personID");
     var conditions = await GetAsync<PersonMedicalConditionContract>("/v2/PersonMedicalConditions", schoolId, entityFilter, null, cancellationToken).ConfigureAwait(false);
@@ -154,7 +156,7 @@ public partial class BromcomClient
 
   /// <summary>Gets dietary needs with an optional person filter.</summary>
   /// <param name="schoolId">The Bromcom school identifier.</param>
-  /// <param name="personIds">Optional person identifiers to filter by. Null or empty includes all people.</param>
+  /// <param name="personIds">Optional person identifiers to filter by. Null includes all people and an empty list includes none.</param>
   /// <param name="cancellationToken">A token that can cancel the request.</param>
   /// <returns>A list of dietary needs ordered by person identifier and description.</returns>
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive.</exception>
@@ -165,6 +167,7 @@ public partial class BromcomClient
     CancellationToken cancellationToken = default)
   {
     ValidateRequest(schoolId);
+    if (personIds is { Count: 0 }) return [];
 
     var entityFilter = AppendStudentEntityFilter(string.Empty, personIds, "personID");
     var needs = await GetAsync<PersonDietaryNeedContract>("/v2/PersonDietaryNeeds", schoolId, entityFilter, null, cancellationToken).ConfigureAwait(false);
@@ -180,7 +183,7 @@ public partial class BromcomClient
 
   /// <summary>Gets disabilities with an optional person filter.</summary>
   /// <param name="schoolId">The Bromcom school identifier.</param>
-  /// <param name="personIds">Optional person identifiers to filter by. Null or empty includes all people.</param>
+  /// <param name="personIds">Optional person identifiers to filter by. Null includes all people and an empty list includes none.</param>
   /// <param name="cancellationToken">A token that can cancel the request.</param>
   /// <returns>A list of disabilities ordered by person identifier and description.</returns>
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive.</exception>
@@ -191,6 +194,7 @@ public partial class BromcomClient
     CancellationToken cancellationToken = default)
   {
     ValidateRequest(schoolId);
+    if (personIds is { Count: 0 }) return [];
 
     var entityFilter = AppendStudentEntityFilter(string.Empty, personIds, "personID");
     var disabilities = await GetAsync<PersonDisabilityContract>("/v2/Disabilities", schoolId, entityFilter, null, cancellationToken).ConfigureAwait(false);
@@ -202,7 +206,7 @@ public partial class BromcomClient
     }).OrderBy(x => x.PersonId).ThenBy(x => x.Description).ToList();
   }
 
-  /// <summary>Gets students for a school, including contacts, imported KS2 results, classes, and timetables.</summary>
+  /// <summary>Gets students on roll today, including contacts, imported KS2 results, classes, and timetables.</summary>
   /// <param name="schoolId">The Bromcom school identifier.</param>
   /// <param name="cancellationToken">A token that can cancel the request.</param>
   /// <returns>A list of students ordered by surname, forename, year group, and tutor group.</returns>
@@ -210,11 +214,27 @@ public partial class BromcomClient
   /// <exception cref="ObjectDisposedException">Thrown when the client has been disposed.</exception>
   /// <exception cref="HttpRequestException">Thrown when the Bromcom API returns an unsuccessful status code.</exception>
   /// <exception cref="InvalidOperationException">Thrown when the Bromcom API response is invalid or unsuccessful.</exception>
-  public async Task<IReadOnlyList<Student>> GetStudentsAsync(int schoolId, CancellationToken cancellationToken = default)
+  public Task<IReadOnlyList<Student>> GetStudentsAsync(int schoolId, CancellationToken cancellationToken = default) =>
+    GetStudentsAsync(schoolId, null, cancellationToken);
+
+  /// <summary>Gets students on roll at any point from the specified date through today, inclusive.</summary>
+  /// <param name="schoolId">The Bromcom school identifier.</param>
+  /// <param name="onRollSince">The first date to include. Null selects students on roll today (UTC).</param>
+  /// <param name="cancellationToken">A token that can cancel the request.</param>
+  /// <returns>A list of students ordered by surname, forename, year group, and tutor group.</returns>
+  /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive or <paramref name="onRollSince"/> is after today.</exception>
+  /// <exception cref="ObjectDisposedException">Thrown when the client has been disposed.</exception>
+  /// <exception cref="HttpRequestException">Thrown when the Bromcom API returns an unsuccessful status code.</exception>
+  /// <exception cref="InvalidOperationException">Thrown when the Bromcom API response is invalid or unsuccessful.</exception>
+  public async Task<IReadOnlyList<Student>> GetStudentsAsync(int schoolId, DateOnly? onRollSince, CancellationToken cancellationToken = default)
   {
     ValidateRequest(schoolId);
 
-    var students = await GetAsync<StudentFlatViewContract>("/v2/StudentFlatView", schoolId, null, "enrolment", cancellationToken).ConfigureAwait(false);
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+    if (onRollSince > today) throw new ArgumentOutOfRangeException(nameof(onRollSince), "On-roll date cannot be after today.");
+
+    var entityFilter = FormattableString.Invariant($"enrolmentStartDate<'{today.AddDays(1):yyyy-MM-dd}' and (enrolmentEndDate>='{onRollSince ?? today:yyyy-MM-dd}' or isnull(enrolmentEndDate,'')='')");
+    var students = await GetAsync<StudentFlatViewContract>("/v2/StudentFlatView", schoolId, entityFilter, null, cancellationToken).ConfigureAwait(false);
     if (students.Count == 0) return [];
 
     var studentIds = students.Select(row => row.StudentId).ToHashSet();
@@ -247,7 +267,7 @@ public partial class BromcomClient
         g => g.OrderBy(x => x.PeriodStartDate).GroupBy(x => x.WeekDayPeriod, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
           .Select(x => new StudentTimetableEntry { Period = x.WeekDayPeriod, Class = CleanClassName(x.ClassName), Room = CleanRoom(x.LocationName), TeacherCode = x.StaffCode }).ToList());
 
-    return students.DistinctBy(row => row.StudentId).Select(row => new Student
+    return students.OrderByDescending(row => row.EnrolmentStartDate).DistinctBy(row => row.StudentId).Select(row => new Student
     {
       Id = row.StudentId,
       Forename = CleanString(row.PreferredFirstName) ?? CleanString(row.FirstName),

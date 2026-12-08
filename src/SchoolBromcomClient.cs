@@ -1,6 +1,7 @@
 namespace BromcomEssentials;
 
 /// <summary>Bromcom client bound to a school.</summary>
+/// <remarks>A null collection filter includes all values. An empty collection filter returns an empty result without making an API request.</remarks>
 public sealed class SchoolBromcomClient : IDisposable
 {
   private readonly BromcomClient _client;
@@ -24,16 +25,21 @@ public sealed class SchoolBromcomClient : IDisposable
   public Task<IReadOnlyList<SchoolClass>> GetClassesAsync(CancellationToken cancellationToken = default) =>
     _client.GetClassesAsync(_schoolId, cancellationToken);
 
-  /// <summary>Gets students, including contacts, imported KS2 results, classes, and timetables.</summary>
+  /// <summary>Gets students on roll today, including contacts, imported KS2 results, classes, and timetables.</summary>
   public Task<IReadOnlyList<Student>> GetStudentsAsync(CancellationToken cancellationToken = default) =>
-    _client.GetStudentsAsync(_schoolId, cancellationToken);
+    GetStudentsAsync(null, cancellationToken);
+
+  /// <summary>Gets students on roll at any point from the specified date through today (UTC), inclusive. Null selects students on roll today.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="onRollSince"/> is after today.</exception>
+  public Task<IReadOnlyList<Student>> GetStudentsAsync(DateOnly? onRollSince, CancellationToken cancellationToken = default) =>
+    _client.GetStudentsAsync(_schoolId, onRollSince, cancellationToken);
 
   /// <summary>Gets staff, including classes and timetables.</summary>
   public Task<IReadOnlyList<Staff>> GetStaffAsync(CancellationToken cancellationToken = default) =>
     _client.GetStaffAsync(_schoolId, cancellationToken);
 
   /// <summary>Gets person and photo identifiers.</summary>
-  public Task<List<PersonPhotoId>> GetPhotoIdsAsync(CancellationToken cancellationToken = default) =>
+  public Task<IReadOnlyList<PersonPhotoId>> GetPhotoIdsAsync(CancellationToken cancellationToken = default) =>
     _client.GetPhotoIdsAsync(_schoolId, cancellationToken);
 
   /// <summary>Gets the image for an encrypted photo identifier.</summary>
@@ -66,7 +72,7 @@ public sealed class SchoolBromcomClient : IDisposable
   public Task<IReadOnlyList<PersonDisability>> GetDisabilitiesAsync(IList<int>? personIds = null, CancellationToken cancellationToken = default) =>
     _client.GetDisabilitiesAsync(_schoolId, personIds, cancellationToken);
 
-  /// <summary>Gets clubs that are active today.</summary>
+  /// <summary>Gets clubs that are active today (UTC).</summary>
   public Task<IReadOnlyList<Club>> GetClubsAsync(CancellationToken cancellationToken = default) =>
     _client.GetClubsAsync(_schoolId, cancellationToken);
 
@@ -134,11 +140,11 @@ public sealed class SchoolBromcomClient : IDisposable
     IList<int>? studentIds = null, CancellationToken cancellationToken = default) =>
     _client.GetParentalConsentAsync(_schoolId, consentType, studentIds, cancellationToken);
 
-  /// <summary>Gets distinct behaviour event types.</summary>
+  /// <summary>Gets behaviour event types active today (UTC).</summary>
   public Task<IReadOnlyList<BehaviourType>> GetBehaviourTypesAsync(CancellationToken cancellationToken = default) =>
     _client.GetBehaviourTypesAsync(_schoolId, cancellationToken);
 
-  /// <summary>Gets active behaviour outcomes.</summary>
+  /// <summary>Gets behaviour outcomes active today (UTC).</summary>
   public Task<IReadOnlyList<BehaviourOutcome>> GetBehaviourOutcomesAsync(CancellationToken cancellationToken = default) =>
     _client.GetBehaviourOutcomesAsync(_schoolId, cancellationToken);
 
@@ -149,7 +155,7 @@ public sealed class SchoolBromcomClient : IDisposable
     _client.GetBehaviourEventsAsync(_schoolId, startDate, endDate, studentIds, eventTypeIds, isProcessed, includeClassifications, includeOutcomes, cancellationToken);
 
   /// <summary>Creates or updates a behaviour event record.</summary>
-  public Task SetBehaviourEventAsync(BehaviourEvent ev, CancellationToken cancellationToken = default) =>
+  public Task SetBehaviourEventAsync(BehaviourEventRequest ev, CancellationToken cancellationToken = default) =>
     _client.SetBehaviourEventAsync(_schoolId, ev, cancellationToken);
 
   /// <summary>Gets departments, subjects, and department staff membership.</summary>

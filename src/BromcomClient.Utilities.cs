@@ -7,23 +7,17 @@ public partial class BromcomClient
 {
   private static string BuildDefaultEntityFilter(string? dateFieldPrefix)
   {
-    var today = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-    return $"{dateFieldPrefix}startDate <='{today}' and ({dateFieldPrefix}endDate>='{today}' or isnull({dateFieldPrefix}endDate,'')='')";
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+    return BuildOverlapEntityFilter($"{dateFieldPrefix}startDate", $"{dateFieldPrefix}endDate", today, today);
   }
 
   private static string BuildBasicAttendanceEntityFilter(DateOnly startDate, DateOnly endDate, IList<string>? periodNames, IList<int>? studentIds)
   {
-    var start = startDate.ToDateTime(TimeOnly.MinValue);
-    var end = endDate.ToDateTime(new TimeOnly(23, 59, 59));
-    var filters = new List<string>
-    {
-      FormattableString.Invariant($"calendarStartDate>='{start:yyyy-MM-ddTHH:mm:ss}'"),
-      FormattableString.Invariant($"calendarStartDate<='{end:yyyy-MM-ddTHH:mm:ss}'")
-    };
+    var filter = BuildDateRangeEntityFilter("calendarStartDate", startDate, endDate);
+    if (periodNames is { Count: > 0 })
+      filter += $" and ({string.Join(" or ", periodNames.Distinct().Select(name => $"periodDisplayName='{EscapeEntityFilterValue(name)}'"))})";
 
-    if (periodNames is { Count: > 0 }) filters.Add($"({string.Join(" or ", periodNames.Distinct().Select(name => $"periodDisplayName='{EscapeEntityFilterValue(name)}'"))})");
-
-    return AppendStudentEntityFilter(string.Join(" and ", filters), studentIds);
+    return AppendStudentEntityFilter(filter, studentIds);
   }
 
   private static string AppendStudentEntityFilter(string entityFilter, IList<int>? studentIds, string fieldName = "studentID")
@@ -38,10 +32,18 @@ public partial class BromcomClient
 
   private static string BuildDateRangeEntityFilter(string fieldName, DateOnly startDate, DateOnly endDate)
   {
-    var start = startDate.ToDateTime(TimeOnly.MinValue);
-    var end = endDate.ToDateTime(new TimeOnly(23, 59, 59));
-    return FormattableString.Invariant($"{fieldName}>='{start:yyyy-MM-ddTHH:mm:ss}' and {fieldName}<='{end:yyyy-MM-ddTHH:mm:ss}'");
+    var filter = FormattableString.Invariant($"{fieldName}>='{startDate:yyyy-MM-dd}T00:00:00'");
+    return AppendEndDateFilter(filter, fieldName, endDate);
   }
+
+  private static string BuildOverlapEntityFilter(string startField, string endField, DateOnly startDate, DateOnly endDate)
+  {
+    var filter = FormattableString.Invariant($"({endField}>='{startDate:yyyy-MM-dd}T00:00:00' or isnull({endField},'')='')");
+    return AppendEndDateFilter(filter, startField, endDate);
+  }
+
+  private static string AppendEndDateFilter(string filter, string fieldName, DateOnly endDate) =>
+    endDate == DateOnly.MaxValue ? filter : FormattableString.Invariant($"{filter} and {fieldName}<'{endDate.AddDays(1):yyyy-MM-dd}T00:00:00'");
 
   private static string BuildAssessmentResultsEntityFilter(int? academicYearStart, string? term, int? yearGroup, bool gradesOnly)
   {

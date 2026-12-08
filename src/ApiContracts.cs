@@ -42,6 +42,7 @@ internal sealed class StudentFlatViewContract
   public string? InCareFlag { get; set; }
   public string? EalFlag { get; set; }
   public bool? PremiumPupilFlag { get; set; }
+  public DateTimeOffset? EnrolmentStartDate { get; set; }
   public string? EnrolmentStateName { get; set; }
   public decimal? PresentPercentageWithEA { get; set; }
   public string? YearGroup { get; set; }

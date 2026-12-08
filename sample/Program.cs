@@ -24,7 +24,7 @@ using var host = builder.Build();
 using var scope = host.Services.CreateScope();
 
 var school = scope.ServiceProvider.GetRequiredService<SchoolBromcomClient>();
-var today = DateOnly.FromDateTime(DateTime.Today);
+var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
 var students = await school.GetStudentsAsync();
 var staff = await school.GetStaffAsync();

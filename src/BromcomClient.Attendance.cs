@@ -42,7 +42,7 @@ public partial class BromcomClient
   /// <summary>Gets morning and afternoon attendance marks for the week containing a date, with an optional student filter.</summary>
   /// <param name="schoolId">The Bromcom school identifier.</param>
   /// <param name="date">A date in the attendance week to retrieve.</param>
-  /// <param name="studentIds">Optional student identifiers to filter by.</param>
+  /// <param name="studentIds">Null includes all students and an empty list includes none.</param>
   /// <param name="cancellationToken">A token that can cancel the request.</param>
   /// <returns>A list of weekly attendance records ordered by student identifier.</returns>
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive.</exception>
@@ -53,6 +53,7 @@ public partial class BromcomClient
     IList<int>? studentIds = null, CancellationToken cancellationToken = default)
   {
     ValidateRequest(schoolId);
+    if (studentIds is { Count: 0 }) return [];
 
     var dateTime = date.ToDateTime(new TimeOnly(12, 0));
     var entityFilter = FormattableString.Invariant($"startDate<='{dateTime:yyyy-MM-ddTHH:mm:ss}' and endDate>='{dateTime:yyyy-MM-ddTHH:mm:ss}'");
@@ -90,8 +91,8 @@ public partial class BromcomClient
   /// <param name="schoolId">The Bromcom school identifier.</param>
   /// <param name="startDate">The first date in the range.</param>
   /// <param name="endDate">The last date in the range. When omitted, only <paramref name="startDate"/> is used.</param>
-  /// <param name="periodNames">Optional period display names to filter by.</param>
-  /// <param name="studentIds">Optional student identifiers to filter by.</param>
+  /// <param name="periodNames">Null includes all periods and an empty list includes none.</param>
+  /// <param name="studentIds">Null includes all students and an empty list includes none.</param>
   /// <param name="cancellationToken">A token that can cancel the request.</param>
   /// <returns>A list of period attendance marks ordered by student identifier, date, and period name.</returns>
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="schoolId"/> is not positive or <paramref name="endDate"/> precedes <paramref name="startDate"/>.</exception>
@@ -103,6 +104,7 @@ public partial class BromcomClient
   {
     ValidateRequest(schoolId);
     ValidateDateRange(startDate, endDate);
+    if (periodNames is { Count: 0 } || studentIds is { Count: 0 }) return [];
 
     var entityFilter = BuildBasicAttendanceEntityFilter(startDate, endDate ?? startDate, periodNames, studentIds);
     var attendances = await GetAsync<BasicAttendanceContract>("/v2/BasicAttendance", schoolId, entityFilter, null, cancellationToken).ConfigureAwait(false);

@@ -276,7 +276,7 @@ public sealed class Club
   /// <summary>Gets the club room.</summary>
   public string? Room { get; init; }
   /// <summary>Gets the groups associated with the club.</summary>
-  public List<string> AssociatedGroups { get; init; } = [];
+  public IReadOnlyList<string> AssociatedGroups { get; init; } = [];
   /// <summary>Gets whether the club waiting list is enabled.</summary>
   public bool IsWaitingListEnabled { get; init; }
   /// <summary>Gets whether the club is a trip.</summary>
@@ -618,9 +618,35 @@ public sealed class BehaviourEvent
   /// <summary>Gets the internal event comment.</summary>
   public string? InternalComment { get; init; }
   /// <summary>Gets classification descriptions, or null when not requested. Empty when none are available.</summary>
-  public List<string>? Classifications { get; init; }
+  public IReadOnlyList<string>? Classifications { get; init; }
   /// <summary>Gets outcome descriptions, or null when not requested. Empty when none are available.</summary>
-  public List<string>? Outcomes { get; init; }
+  public IReadOnlyList<string>? Outcomes { get; init; }
+}
+
+/// <summary>A behaviour event to create or update.</summary>
+[DebuggerDisplay("{StudentId}: {EventTypeId}")]
+public sealed class BehaviourEventRequest
+{
+  /// <summary>The existing behaviour event record identifier, or null to create a new event.</summary>
+  public int? Id { get; set; }
+  /// <summary>The Bromcom student identifier.</summary>
+  public required int StudentId { get; set; }
+  /// <summary>The behaviour event type identifier.</summary>
+  public required int EventTypeId { get; set; }
+  /// <summary>The staff identifier for the event owner.</summary>
+  public required int StaffId { get; set; }
+  /// <summary>The class identifier associated with the event.</summary>
+  public int? ClassId { get; set; }
+  /// <summary>The location identifier associated with the event.</summary>
+  public int? LocationId { get; set; }
+  /// <summary>The event date and time, or null to use the current UTC instant.</summary>
+  public DateTime? Date { get; set; }
+  /// <summary>The behaviour points adjustment. Defaults to zero.</summary>
+  public int Points { get; set; }
+  /// <summary>The external event comment.</summary>
+  public string? Comment { get; set; }
+  /// <summary>The internal event comment.</summary>
+  public string? InternalComment { get; set; }
 }
 
 /// <summary>A department with subjects and staff membership.</summary>
@@ -762,7 +788,7 @@ public sealed class ExamUnit
   /// <summary>Gets the exam option fee.</summary>
   public decimal? Fee { get; init; }
   /// <summary>Gets candidate entries, or null when omitted. Empty when none are available.</summary>
-  public List<ExamEntry>? Entries { get; init; }
+  public IReadOnlyList<ExamEntry>? Entries { get; init; }
 }
 
 /// <summary>A student's entry for an exam option.</summary>
