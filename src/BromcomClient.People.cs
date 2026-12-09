@@ -267,7 +267,7 @@ public partial class BromcomClient
         g => g.OrderBy(x => x.PeriodStartDate).GroupBy(x => x.WeekDayPeriod, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
           .Select(x => new StudentTimetableEntry { Period = x.WeekDayPeriod, Class = CleanClassName(x.ClassName), Room = CleanRoom(x.LocationName), TeacherCode = x.StaffCode }).ToList());
 
-    return students.Select(row => new Student
+    return students.DistinctBy(row => row.StudentId).Select(row => new Student
     {
       Id = row.StudentId,
       Forename = CleanString(row.PreferredFirstName) ?? CleanString(row.FirstName),
