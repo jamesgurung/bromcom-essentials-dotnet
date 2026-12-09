@@ -81,8 +81,9 @@ var udfData = await client.GetUdfDataAsync();
 | `IsLookedAfter` | `bool` |
 | `IsPupilPremium` | `bool` |
 | `EnrolmentStatus` | `string?` |
-| `EnrolmentStartDate` | `DateOnly?` |
-| `EnrolmentEndDate` | `DateOnly?` |
+| `DateOfEntry` | `DateOnly` |
+| `DateOfLeaving` | `DateOnly?` |
+| `DualRegisteredWith` | `string?` |
 | `Attendance` | `decimal?` |
 | `YearGroup` | `int?` |
 | `TutorGroup` | `string?` |

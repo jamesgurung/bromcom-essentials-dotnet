@@ -233,7 +233,7 @@ public partial class BromcomClient
     var today = DateOnly.FromDateTime(DateTime.UtcNow);
     if (onRollSince > today) throw new ArgumentOutOfRangeException(nameof(onRollSince), "On-roll date cannot be after today.");
 
-    var entityFilter = FormattableString.Invariant($"enrolmentStartDate<'{today.AddDays(1):yyyy-MM-dd}' and (enrolmentEndDate>='{onRollSince ?? today:yyyy-MM-dd}' or isnull(enrolmentEndDate,'')='')");
+    var entityFilter = FormattableString.Invariant($"dateOfEntry<'{today.AddDays(1):yyyy-MM-dd}' and (dateOfLeaving>='{onRollSince ?? today:yyyy-MM-dd}' or isnull(dateOfLeaving,'')='')");
     var students = await GetAsync<StudentFlatViewContract>("/v2/StudentFlatView", schoolId, entityFilter, null, cancellationToken).ConfigureAwait(false);
     if (students.Count == 0) return [];
 
@@ -267,7 +267,7 @@ public partial class BromcomClient
         g => g.OrderBy(x => x.PeriodStartDate).GroupBy(x => x.WeekDayPeriod, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
           .Select(x => new StudentTimetableEntry { Period = x.WeekDayPeriod, Class = CleanClassName(x.ClassName), Room = CleanRoom(x.LocationName), TeacherCode = x.StaffCode }).ToList());
 
-    return students.OrderByDescending(row => row.EnrolmentStartDate).DistinctBy(row => row.StudentId).Select(row => new Student
+    return students.Select(row => new Student
     {
       Id = row.StudentId,
       Forename = CleanString(row.PreferredFirstName) ?? CleanString(row.FirstName),
@@ -286,8 +286,9 @@ public partial class BromcomClient
       IsEal = ParseBooleanFlag(row.EalFlag),
       IsPupilPremium = row.PremiumPupilFlag == true,
       EnrolmentStatus = ParseEnrolmentStatus(row.EnrolmentStateName),
-      EnrolmentStartDate = row.EnrolmentStartDate is { } start ? DateOnly.FromDateTime(start.Date) : null,
-      EnrolmentEndDate = row.EnrolmentEndDate is { } end ? DateOnly.FromDateTime(end.Date) : null,
+      DateOfEntry = DateOnly.FromDateTime(row.DateOfEntry.Date),
+      DateOfLeaving = row.DateOfLeaving is { } leaving ? DateOnly.FromDateTime(leaving.Date) : null,
+      DualRegisteredWith = CleanString(row.DualRegisteredWith),
       Attendance = row.PresentPercentageWithEA,
       YearGroup = ParseNullableInt(row.YearGroup),
       TutorGroup = CleanTutorGroup(row.TutorGroupName),
