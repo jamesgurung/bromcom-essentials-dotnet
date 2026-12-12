@@ -342,7 +342,12 @@ public partial class BromcomClient
       Forename = CleanString(row.PreferredFirstName) ?? CleanString(row.FirstName),
       Surname = CleanString(row.PreferredLastName) ?? CleanString(row.LastName),
       Email = CleanString(row.WorkEmail)?.ToLowerInvariant(),
-      TelephoneExtension = row.ExtensionNo,
+      TelephoneExtension = row.ExtensionNo switch
+      {
+        null => null,
+        decimal extension when decimal.IsInteger(extension) && extension is >= int.MinValue and <= int.MaxValue => (int)extension,
+        _ => throw new InvalidOperationException("Invalid telephone extension returned from '/v2/Staff'.")
+      },
       StaffCode = CleanString(row.StaffCode),
       JobTitle = CleanString(row.JobTitle),
       LineManagerId = lineManagerIdsByStaffId.TryGetValue(row.StaffId, out var lineManagerId) ? lineManagerId : null,

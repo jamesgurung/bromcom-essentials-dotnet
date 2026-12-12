@@ -1,26 +1,77 @@
 name: CI
 
 on:
-  push:
   pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build-pack:
-    runs-on: ubuntu-latest
+  validate:
+    name: Validate Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      BUILD_DIR: ${{ github.workspace }}/artifacts/dotnet-build-ci
+      NUGET_PACKAGES: ${{ github.workspace }}/artifacts/nuget
+      TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          dotnet-version: '11.0.x'
-          dotnet-quality: 'preview'
-      - name: Restore
-        run: dotnet restore BromcomEssentials.slnx
-      - name: Build
-        run: dotnet build BromcomEssentials.slnx --configuration Release --no-restore -v minimal
-      - name: Pack
-        run: dotnet pack ./src/BromcomEssentials.csproj --configuration Release --no-build -v minimal --output ./artifacts
-      - name: Upload package artifact
-        uses: actions/upload-artifact@v4
+          persist-credentials: false
+
+      - name: Set up .NET
+        id: dotnet
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: artifacts/nuget
+          key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ steps.dotnet.outputs.dotnet-version }}-${{ hashFiles('global.json', '*.slnx', '**/*.*proj', '**/*.props', '**/*.targets', 'nuget.config', 'packages/*.nupkg') }}
+
+      - name: Build solution
+        run: dotnet build BromcomEssentials.slnx -c Release --artifacts-path "$BUILD_DIR"
+
+      - name: Run tests
+        id: tests
+        run: >-
+          dotnet test --solution BromcomEssentials.slnx -c Release --no-build --artifacts-path "$BUILD_DIR"
+          --results-directory artifacts/test-results --report-trx --timeout 10m
+          --coverage --coverage-output-format cobertura --coverage-settings "$GITHUB_WORKSPACE/tests/coverage.config"
+
+      - name: Summarise tests and validate coverage
+        if: ${{ !cancelled() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
+        shell: pwsh
+        run: ./eng/summarise.ps1 -ResultsDirectory artifacts/test-results -Coverage
+
+      - name: Upload test results
+        if: ${{ !cancelled() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: |
+            artifacts/test-results/*.trx
+            artifacts/test-results/*.cobertura.xml
+          if-no-files-found: error
+
+      - name: Pack tested SDK
+        run: dotnet pack src/BromcomEssentials.csproj -c Release --no-build --artifacts-path "$BUILD_DIR" --output artifacts/package
+
+      - name: Upload package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nuget-packages
-          path: ./artifacts/*.nupkg
+          path: artifacts/package/*.nupkg
+          if-no-files-found: error
